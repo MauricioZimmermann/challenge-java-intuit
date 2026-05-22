@@ -6,7 +6,7 @@ import java.time.temporal.ChronoUnit;
 public class DateTimeUtils {
 
     public static boolean isWithinCancellationWindow(LocalDateTime fechaTurno) {
-        long horasRestantes = ChronoUnit.HOURS.between(LocalDateTime.now(), fechaTurno);
-        return Math.abs(horasRestantes) <= 24;
+        long horasPasadas = ChronoUnit.HOURS.between(fechaTurno, LocalDateTime.now());
+        return horasPasadas >= 0 && horasPasadas <= 24;
     }
 }

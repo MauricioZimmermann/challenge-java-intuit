@@ -40,7 +40,7 @@ public class PacientesController {
         Paciente existing = pacienteRepository.findById(id).orElse(null);
         if (existing == null) return ResponseEntity.notFound().build();
 
-        existing.setNombre(paciente.getNombre());
+        existing.setNombreCompleto(paciente.getNombreCompleto());
         existing.setDni(paciente.getDni());
         existing.setEmail(paciente.getEmail());
         existing.setTelefono(paciente.getTelefono());
@@ -53,7 +53,8 @@ public class PacientesController {
         Paciente paciente = pacienteRepository.findById(id).orElse(null);
         if (paciente == null) return ResponseEntity.notFound().build();
 
-        pacienteRepository.delete(paciente);
+        paciente.setIsActive(false);
+        pacienteRepository.save(paciente);
         return ResponseEntity.noContent().build();
     }
 }

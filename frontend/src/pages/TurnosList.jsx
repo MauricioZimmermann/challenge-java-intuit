@@ -13,7 +13,15 @@ export default function TurnosList() {
   }, [])
 
   const cancelar = async (id) => {
-    await turnosApi.cancelar(id)
+    try {
+      const res = await turnosApi.cancelar(id)
+      alert(res.data.mensaje || 'Turno cancelado.')
+      const updated = await turnosApi.getAll()
+      setTurnos(updated.data)
+    } catch (err) {
+      const msg = err.response?.data?.mensaje || 'Error al procesar la solicitud'
+      alert(msg)
+    }
   }
 
   const formatFecha = (fecha) => new Date(fecha).toLocaleString('es-AR')
@@ -51,10 +59,10 @@ export default function TurnosList() {
                 </td>
                 <td>{turno.motivo}</td>
                 <td>
-                  <Link to={`/turnos/${turno.id}`}>Ver</Link>
-                  <button className="btn-danger" style={{ marginLeft: '8px' }} onClick={() => cancelar(turno.id)}>
-                    Cancelar
-                  </button>
+                  <div style={{ display: 'flex', gap: '6px' }}>
+                    <Link to={`/turnos/${turno.id}`} className="btn-sm">Ver</Link>
+                    <button className="btn-sm btn-sm-danger" onClick={() => cancelar(turno.id)}>Cancelar</button>
+                  </div>
                 </td>
               </tr>
             ))}

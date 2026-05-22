@@ -1,5 +1,6 @@
 package com.clinica.controller;
 
+import com.clinica.helpers.DateTimeUtils;
 import com.clinica.model.*;
 import com.clinica.repository.*;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -10,6 +11,7 @@ import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @RestController
 @RequestMapping("/turnos")
@@ -37,6 +39,8 @@ public class TurnosController {
         if (paciente == null)
             return ResponseEntity.status(404).body(Map.of("mensaje", "Paciente no encontrado."));
 
+        verificarDesbloqueo(paciente);
+
         if (Boolean.TRUE.equals(paciente.getBloqueado()))
             return ResponseEntity.badRequest().body(Map.of("mensaje", "El paciente se encuentra bloqueado para agendar turnos online."));
 
@@ -59,17 +63,22 @@ public class TurnosController {
         return ResponseEntity.status(201).body(turnoRepository.save(turno));
     }
 
-    @GetMapping("/cancelar/{id}")
+    @PostMapping("/{id}/cancelar")
     public ResponseEntity<?> cancelarTurno(@PathVariable Integer id) {
         Turno turno = turnoRepository.findById(id).orElse(null);
         if (turno == null) return ResponseEntity.notFound().build();
 
         long horasRestantes = ChronoUnit.HOURS.between(LocalDateTime.now(), turno.getFechaHora());
-        if (horasRestantes < 24)
-            return ResponseEntity.badRequest().body(Map.of("mensaje", "No se puede cancelar con menos de 24 horas de anticipación."));
+        if (horasRestantes < 24) {
+            turno.setEstado(EstadoTurno.NoShow);
+            turnoRepository.save(turno);
+            aplicarNoShowPolicy(turno.getPacienteId());
+            return ResponseEntity.ok(Map.of("mensaje", "Turno cancelado y registrado como NoShow por cancelación tardía."));
+        }
 
         turno.setEstado(EstadoTurno.Cancelado);
-        return ResponseEntity.ok(turnoRepository.save(turno));
+        turnoRepository.save(turno);
+        return ResponseEntity.ok(Map.of("mensaje", "Turno cancelado correctamente."));
     }
 
     @PostMapping("/{id}/ausencia")
@@ -81,7 +90,9 @@ public class TurnosController {
             return ResponseEntity.badRequest().body(Map.of("mensaje", "La ausencia solo puede registrarse dentro de las 24 horas del turno."));
 
         turno.setEstado(EstadoTurno.NoShow);
-        return ResponseEntity.ok(turnoRepository.save(turno));
+        turnoRepository.save(turno);
+        aplicarNoShowPolicy(turno.getPacienteId());
+        return ResponseEntity.ok(Map.of("mensaje", "Ausencia registrada."));
     }
 
     @PutMapping("/{id}/estado")
@@ -91,6 +102,32 @@ public class TurnosController {
 
         turno.setEstado(req.estado);
         return ResponseEntity.ok(turnoRepository.save(turno));
+    }
+
+    private void aplicarNoShowPolicy(Integer pacienteId) {
+        Paciente paciente = pacienteRepository.findById(pacienteId).orElse(null);
+        if (paciente == null) return;
+
+        paciente.setNoShowCount(Optional.ofNullable(paciente.getNoShowCount()).orElse(0) + 1);
+        pacienteRepository.save(paciente);
+
+        if (paciente.getNoShowCount() >= 3) {
+            paciente.setBloqueado(true);
+            paciente.setFechaBloqueo(LocalDateTime.now());
+            pacienteRepository.save(paciente);
+        }
+    }
+
+    private void verificarDesbloqueo(Paciente paciente) {
+        if (Boolean.TRUE.equals(paciente.getBloqueado()) && paciente.getFechaBloqueo() != null) {
+            long diasBloqueado = ChronoUnit.DAYS.between(paciente.getFechaBloqueo(), LocalDateTime.now());
+            if (diasBloqueado >= 30) {
+                paciente.setBloqueado(false);
+                paciente.setFechaBloqueo(null);
+                paciente.setNoShowCount(0);
+                pacienteRepository.save(paciente);
+            }
+        }
     }
 
     static class TurnoRequest {

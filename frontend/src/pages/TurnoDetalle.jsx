@@ -26,26 +26,34 @@ export default function TurnoDetalle() {
 
   const cancelarTurno = async () => {
     try {
-      await turnosApi.cancelar(id)
-      setTurno(prev => ({ ...prev, estado: 'Cancelado' }))
-    } catch {
-      alert('Error al procesar la solicitud')
+      const res = await turnosApi.cancelar(id)
+      alert(res.data.mensaje || 'Turno cancelado.')
+      const updated = await turnosApi.getById(id)
+      setTurno(updated.data)
+      setEstadoSeleccionado(updated.data.estado)
+    } catch (err) {
+      const msg = err.response?.data?.mensaje || 'Error al procesar la solicitud'
+      alert(msg)
     }
   }
 
   const marcarAusencia = async () => {
     try {
-      await turnosApi.marcarAusencia(id)
-      setTurno(prev => ({ ...prev, estado: 'NoShow' }))
-    } catch {
-      alert('Error al procesar la solicitud')
+      const res = await turnosApi.marcarAusencia(id)
+      alert(res.data.mensaje || 'Ausencia registrada.')
+      const updated = await turnosApi.getById(id)
+      setTurno(updated.data)
+      setEstadoSeleccionado(updated.data.estado)
+    } catch (err) {
+      const msg = err.response?.data?.mensaje || 'Error al procesar la solicitud'
+      alert(msg)
     }
   }
 
   if (!turno) return <p>Cargando...</p>
 
   return (
-    <div className="card" style={{ maxWidth: '560px' }}>
+    <div className="card" style={{ maxWidth: '560px', margin: '0 auto' }}>
       <h2>Turno #{turno.id}</h2>
       <p><strong>Paciente:</strong> {turno.paciente?.nombreCompleto}</p>
       <p><strong>Médico:</strong> {turno.medico?.nombreCompleto} — {turno.medico?.especialidad}</p>
@@ -56,15 +64,15 @@ export default function TurnoDetalle() {
       <hr />
       <h3>Actualizar estado</h3>
       <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-        <select value={estadoSeleccionado} onChange={e => setEstadoSeleccionado(e.target.value)}>
+        <select className="select-style" value={estadoSeleccionado} onChange={e => setEstadoSeleccionado(e.target.value)}>
           {ESTADOS.map(e => <option key={e} value={e}>{e}</option>)}
         </select>
         <button onClick={actualizarEstado}>Guardar</button>
       </div>
-      <div style={{ marginTop: '12px', display: 'flex', gap: '8px' }}>
+      <div style={{ marginTop: '12px', display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
         <button className="btn-danger" onClick={cancelarTurno}>Cancelar turno</button>
         <button className="btn-danger" onClick={marcarAusencia}>Marcar ausencia</button>
-        <button onClick={() => navigate('/turnos')} style={{ background: '#6c757d' }}>Volver</button>
+        <button className="btn-outline" onClick={() => navigate('/turnos')}>Volver</button>
       </div>
     </div>
   )

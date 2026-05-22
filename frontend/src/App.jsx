@@ -9,7 +9,7 @@ export default function App() {
   return (
     <>
       <nav>
-        <NavLink to="/turnos">Turnos</NavLink>
+        <NavLink to="/turnos" end>Turnos</NavLink>
         <NavLink to="/turnos/nuevo">Nuevo turno</NavLink>
         <NavLink to="/pacientes">Pacientes</NavLink>
       </nav>

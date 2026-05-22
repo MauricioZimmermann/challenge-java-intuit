@@ -26,21 +26,22 @@ export default function TurnoNuevo() {
         motivo: form.motivo
       })
       navigate('/turnos')
-    } catch {
-      alert('Error al procesar la solicitud')
+    } catch (err) {
+      const msg = err.response?.data?.mensaje || 'Error al procesar la solicitud'
+      alert(msg)
     }
   }
 
   const set = (field) => (e) => setForm({ ...form, [field]: e.target.value })
 
   return (
-    <div className="card" style={{ maxWidth: '560px' }}>
+    <div className="card" style={{ maxWidth: '560px', margin: '0 auto' }}>
       <h2>Nuevo turno</h2>
       <div className="form-group">
         <label>Paciente</label>
         <select value={form.pacienteId} onChange={set('pacienteId')}>
           <option value="">Seleccioná un paciente</option>
-          {pacientes.map(p => (
+          {pacientes.filter(p => p.isActive !== false).map(p => (
             <option key={p.id} value={p.id}>{p.nombreCompleto} — DNI {p.dni}</option>
           ))}
         </select>
